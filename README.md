@@ -1,4 +1,4 @@
-# pzip.eu website
+# pzip.dev website
 
 The homepage for [pzip](../pzip) — a single, scroll-driven explainer that shows
 what pzip is and *why* it compresses PCAPs smaller and faster than gzip/xz on
