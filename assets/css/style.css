@@ -1,0 +1,515 @@
+/* ============================================================
+   pzip.eu — Delft-lab scientific explainer
+   Light paper page · dark "capture scope" stage · TU Delft cyan
+   ============================================================ */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("../fonts/archivo.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 100%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/jetbrainsmono.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* === Delft Threat Intelligence Lab design system ===
+     Delft blue on porcelain; ochre reserved for "observed in the wild". */
+  --surface:        #F7F5F0;   /* porcelain paper */
+  --surface-raised: #FFFFFF;   /* cards, table body */
+  --surface-sunken: #ECE8DE;   /* code / data panels, footers */
+  --ink:      #14213D;         /* headlines, body */
+  --ink-2:    #505A6E;         /* metadata, captions (ink-muted, ≥4.5:1) */
+  --ink-3:    #5B6579;         /* fainter meta (≥4.5:1 on porcelain) */
+  --line:     #D6D0C2;         /* hairlines, card/table rules */
+  --line-2:   #E6E1D4;
+  --line-strong: #8A8577;      /* control borders (≥3:1) */
+
+  /* accent = Delft blue (the identity colour); signal = ochre */
+  --accent:      #1D3F9E;
+  --accent-soft: #E2E8F6;      /* tinted rows, best-value band */
+  --on-accent:   #FFFFFF;
+  --signal:      #A4500A;      /* observed in the wild only */
+  --signal-soft: #F8EAD8;
+
+  /* header band (Delft blue) */
+  --header-bg:     #1D3F9E;
+  --header-ink:    #FFFFFF;
+  --header-muted:  #DBE3F7;    /* nav links, 7.2:1 on header-bg */
+  --header-cell:   #3C5EBD;
+
+  /* EWI tower logo mark */
+  --landmark-red:   #D7322B;
+  --logo-row-dark:  #1D3F9E;
+  --logo-row-light: #8DA0D8;
+  --logo-edge-left: #2F7DE1;
+  --logo-edge-right:#2C5FC4;
+  --header-logo-row:#5F7FD6;
+  --header-signal:  #F0A65C;
+
+  /* back-compat aliases (older rules + scope chrome still name cyan/paper) */
+  --cyan:      var(--accent);
+  --cyan-deep: var(--accent);
+  --cyan-wash: var(--accent-soft);
+  --paper:     var(--surface);
+  --panel:     var(--surface-raised);
+  --panel-2:   var(--surface-sunken);
+
+  /* the capture scope runs the lab's DARK theme */
+  --stage:     #0E1526;
+  --stage-2:   #16203A;
+  --stage-ink: #EEF1F7;
+  --stage-ink2:#A8B1C6;
+  --stage-accent: #93ACF2;    /* Delft blue, dark theme */
+  --stage-signal: #F0A65C;    /* ochre, dark theme */
+  --stage-grid:rgba(147, 172, 242, 0.08);
+  --stage-line:rgba(147, 172, 242, 0.18);
+
+  /* hairlines carry structure; shadows stay faint */
+  --shadow-panel: 0 1px 2px rgba(20,33,61,.05);
+  --shadow-stage: 0 2px 10px -5px rgba(10,16,29,.4), 0 30px 60px -42px rgba(10,16,29,.5);
+
+  --display: var(--font);      /* the lab uses heavy Archivo, not a slab serif */
+  --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  --mx: clamp(1.25rem, 5vw, 5rem);
+  --maxw: 1240px;
+  --header-h: 60px;   /* the sticky header's height; measured precisely in scope.js */
+}
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  accent-color: var(--cyan);
+  scroll-padding-top: var(--header-h);   /* keep the sticky header clear of anchor + snap landings */
+  /* proximity-only phase hints: the scroll stays free and organic — a gesture can
+     glide across several stages — and the page merely eases to rest on the nearest
+     stage. No ratchet (see .instrument__snap). */
+  scroll-snap-type: y proximity;
+}
+/* no snapping when the scene is frozen, flattened for review, or motion is reduced */
+html.is-frozen, html.is-review { scroll-snap-type: none; }
+@media (prefers-reduced-motion: reduce) { html { scroll-snap-type: none; } }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: clamp(1rem, 0.6rem + 0.5vw, 1.0625rem);
+  line-height: 1.6;
+  letter-spacing: -0.006em;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* --- browser surfaces, themed from the palette --- */
+::selection { background: var(--cyan); color: #fff; }
+.scope ::selection { background: var(--stage-accent); color: #0E1526; }
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+* { scrollbar-color: var(--ink-3) transparent; }
+*::-webkit-scrollbar { width: 11px; height: 11px; }
+*::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border: 3px solid var(--paper);
+  border-radius: 20px;
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+
+a { color: var(--cyan-deep); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+.skip {
+  position: fixed; top: -100px; left: 1rem; z-index: 100;
+  background: var(--accent); color: var(--on-accent); padding: .6rem 1rem; border-radius: 0;
+  text-decoration: none; transition: top .2s;
+}
+.skip:focus { top: 1rem; }
+
+/* ---------------- buttons ---------------- */
+/* Square, flat, hairline buttons — the lab draws depth with edges, not shadow. */
+.btn {
+  --bg: var(--surface-raised); --fg: var(--ink); --bd: var(--line-strong);
+  display: inline-flex; align-items: center; justify-content: center; gap: .5ch;
+  min-height: 42px;
+  font-family: var(--font); font-weight: 600; font-size: .9375rem; letter-spacing: 0;
+  padding: 0 1.05rem; border-radius: 0; border: 1px solid var(--bd);
+  background: var(--bg); color: var(--fg);
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: background .18s, border-color .18s, color .18s, filter .18s;
+}
+.btn:hover { background: var(--surface-sunken); }
+.btn--primary { --bg: var(--accent); --fg: var(--on-accent); --bd: var(--accent); }
+.btn--primary:hover { background: var(--accent); filter: brightness(1.09); }
+.btn--ghost { --bg: transparent; --fg: var(--ink); --bd: var(--line-strong); }
+.btn--ghost:hover { background: var(--surface-sunken); }
+.btn--text {
+  --bg: transparent; --bd: transparent; --fg: var(--accent);
+  min-height: 0; padding: .2em .3em; font-weight: 600;
+}
+.btn--text:hover { background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.btn--lg { font-size: 1rem; min-height: 48px; padding: 0 1.4rem; }
+/* on the Delft-blue header: a solid white button with Delft-blue label */
+.btn--onhead { --bg: var(--header-ink); --fg: var(--header-bg); --bd: var(--header-ink); }
+.btn--onhead:hover { background: var(--header-ink); filter: brightness(.93); }
+
+/* ---------------- topbar: the lab's Delft-blue site header ---------------- */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; padding: .7rem var(--mx);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-cell);
+}
+
+/* EWI tower mark — the TU Delft high-rise as a skewed window grid. Its fills
+   are driven by tokens so the mark can re-theme on the blue header vs on paper. */
+.ewi { flex: none; display: block; }
+.ewi .t-dark  { fill: var(--logo-row-dark); }
+.ewi .t-light { fill: var(--logo-row-light); }
+.ewi .t-left  { fill: var(--logo-edge-left); }
+.ewi .t-right { fill: var(--logo-edge-right); }
+.ewi .t-red   { fill: var(--landmark-red); }
+.ewi .t-hit   { fill: var(--signal); }
+
+/* brand lockup: EWI mark + pzip, with the lab named underneath */
+.brandlock { display: inline-flex; align-items: center; gap: .62rem; text-decoration: none; }
+.brandlock__text { display: flex; flex-direction: column; line-height: 1; }
+.brandlock__name {
+  font-family: var(--display); font-weight: 800; font-size: 1.3rem;
+  letter-spacing: -0.02em; color: var(--header-ink); word-spacing: .04em;
+}
+.brandlock__sub {
+  margin-top: 4px; font-size: .72rem; font-weight: 600;
+  letter-spacing: .005em; color: var(--header-muted);
+}
+/* on the blue header the mark switches to header colours; the red wall stays red */
+.topbar .ewi {
+  --logo-row-dark: var(--header-ink);
+  --logo-row-light: var(--header-logo-row);
+  --logo-edge-left: var(--header-muted);
+  --logo-edge-right: var(--header-muted);
+  --signal: var(--header-signal);
+}
+
+.topnav { display: flex; align-items: center; gap: clamp(.9rem, 2vw, 1.9rem); }
+.topnav a:not(.btn) {
+  color: var(--header-muted); text-decoration: none;
+  font-weight: 600; font-size: .9375rem; letter-spacing: 0;
+  padding-bottom: 3px; border-bottom: 2px solid transparent;
+}
+.topnav a:not(.btn):hover,
+.topnav a:not(.btn).is-current { color: var(--header-ink); border-bottom-color: var(--header-ink); }
+.foot__brand { display: inline-flex; align-items: center; gap: .7rem; text-decoration: none; }
+.foot__brand .brandlock__name { color: var(--ink); }
+.foot__brand .brandlock__sub { color: var(--ink-2); }
+
+/* ============================================================
+   THE INSTRUMENT  (sticky scrollytelling)
+   ============================================================ */
+.instrument { position: relative; height: 520vh; }
+/* one zero-size marker per phase boundary (built in scope.js from the phase count).
+   proximity snap-align lets the page come to rest on the nearest stage after a
+   free scroll, without the ratchet of scroll-snap-stop (which caught every fling
+   at the next stage and read as mechanical). */
+.instrument__snap {
+  position: absolute; left: 0; width: 1px; height: 1px;
+  pointer-events: none; opacity: 0;
+  scroll-snap-align: start;
+}
+.instrument__sticky {
+  position: sticky; top: 0;
+  height: 100vh; min-height: 640px;
+  /* the stage sticks to the viewport top, under the sticky header — pad it down so
+     the scope and narrative never slide behind the header */
+  padding-top: var(--header-h);
+  display: flex; align-items: center;
+}
+.instrument__inner {
+  width: 100%; max-width: var(--maxw); margin-inline: auto;
+  padding: 0 var(--mx);
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+}
+
+/* narrative column — beats stacked, cross-fading */
+.narrative { position: relative; min-height: 15.5rem; }
+/* Inactive beats stay in the accessibility tree (opacity, not visibility:hidden)
+   so screen readers read the whole explanation; pointer-events:none keeps the
+   faded, overlapping beats from intercepting the active beat's control. */
+.beat {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 1.1rem;
+  opacity: 0; transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity .55s cubic-bezier(.2,.7,.2,1), transform .55s cubic-bezier(.2,.7,.2,1);
+}
+.beat.is-active { opacity: 1; transform: none; pointer-events: auto; }
+
+.beat__title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700; letter-spacing: -0.02em; line-height: 1.08;
+  font-size: clamp(1.8rem, 1.15rem + 2.3vw, 2.85rem);
+  text-wrap: balance; word-spacing: .04em;
+}
+.beat__title--hero {
+  font-weight: 800;
+  font-size: clamp(2.2rem, 1.1rem + 4vw, 4.3rem);
+  letter-spacing: -0.03em; line-height: 1.02;
+}
+.beat__body {
+  margin: 0; max-width: 42ch;
+  color: var(--ink-2); font-size: clamp(1rem, .9rem + .35vw, 1.1875rem); line-height: 1.58;
+}
+.beat__body strong { color: var(--ink); font-weight: 600; }
+.beat__cta { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; margin-top: .4rem; }
+
+/* scope column */
+.scope { margin: 0; }
+.scope__frame {
+  position: relative;
+  background: var(--stage);
+  border-radius: 0;
+  padding: .85rem;
+  box-shadow: var(--shadow-stage);
+  border: 1px solid #070b14;
+  border-top: 3px solid var(--stage-accent);   /* the lab's accent bar */
+}
+.scope__head {
+  display: flex; align-items: center; gap: .6ch;
+  padding: .15rem .35rem .7rem;
+  font-family: var(--mono); font-size: .72rem; letter-spacing: .02em;
+  color: var(--stage-ink2);
+}
+.scope__label { color: var(--stage-ink); }
+.scope__phase {
+  margin-left: auto; color: var(--stage-accent);
+  border: 1px solid var(--stage-line); border-radius: 0;
+  padding: .2em .65em; font-size: .68rem; letter-spacing: .04em;
+  transition: color .4s;
+}
+#scope-canvas {
+  display: block; width: 100%;
+  height: clamp(300px, 46vh, 460px);
+  border-radius: 0;
+}
+.scope__legend i { border-radius: 0; }
+.scope__legend {
+  display: flex; flex-wrap: wrap; gap: .4rem .9rem;
+  padding: .7rem .4rem .2rem;
+  font-family: var(--mono); font-size: .7rem; color: var(--stage-ink2);
+  min-height: 1.9rem;
+}
+.scope__legend span { display: inline-flex; align-items: center; gap: .5ch; }
+.scope__legend i { width: 9px; height: 9px; border-radius: 2.5px; flex: none; }
+
+/* scroll rail (progress) */
+.instrument__rail {
+  position: absolute; left: 50%; bottom: 2.2rem; transform: translateX(-50%);
+  width: min(360px, 42vw); height: 3px; border-radius: 3px;
+  background: var(--line); overflow: hidden; z-index: 5;
+  mix-blend-mode: multiply;
+}
+.instrument__rail span {
+  display: block; height: 100%; width: 0%;
+  background: var(--cyan); border-radius: 3px;
+  transition: width .15s linear;
+}
+
+/* step buttons — walk the story one stage at a time. Fixed to the viewport
+   (the sticky stage hangs below the fold before it sticks), shown by JS only
+   while the instrument is on screen. */
+.instrument__nav {
+  position: fixed; right: var(--mx); bottom: 1.6rem;
+  display: flex; gap: .5rem; z-index: 20;
+  opacity: 0; visibility: hidden;
+  transition: opacity .25s ease, visibility .25s ease;
+}
+.instrument__nav.is-shown { opacity: 1; visibility: visible; }
+.instrument__navbtn {
+  width: 44px; height: 44px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-strong); border-radius: 0;
+  background: var(--surface-raised); color: var(--ink-2);
+  box-shadow: var(--shadow-panel);
+  cursor: pointer;
+  transition: background .18s, border-color .18s, color .18s, opacity .18s, transform .1s;
+}
+.instrument__navbtn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-wash); }
+.instrument__navbtn:active { transform: translateY(1px); }
+.instrument__navbtn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.instrument__navbtn:disabled {
+  opacity: .32; cursor: default; box-shadow: none;
+  border-color: var(--line); color: var(--ink-2); background: var(--panel);
+}
+.instrument__navbtn svg { width: 21px; height: 21px; display: block; }
+
+/* ============================================================
+   PROOF
+   ============================================================ */
+.proof {
+  max-width: var(--maxw); margin: clamp(3rem,7vw,7rem) auto;
+  padding: 0 var(--mx);
+}
+.proof__intro { max-width: 60ch; margin-bottom: clamp(2rem,4vw,3rem); }
+.proof__title {
+  margin: 0 0 .7rem; font-family: var(--display);
+  font-weight: 700; letter-spacing: -0.02em; line-height: 1.08;
+  font-size: clamp(1.65rem, 1.1rem + 1.9vw, 2.5rem); text-wrap: balance;
+}
+.proof__lede { margin: 0; color: var(--ink-2); font-size: 1.0625rem; max-width: 56ch; }
+.proof code, .close code, .proof__note code {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--accent-soft); color: var(--accent);
+  padding: .1em .4em; border-radius: 0;
+}
+
+.table {
+  border: 1px solid var(--line); border-radius: 0; overflow: hidden;
+  background: var(--surface-raised); box-shadow: none;
+}
+.table__row {
+  display: grid;
+  grid-template-columns: minmax(0,2.1fr) repeat(4, minmax(0,1fr));
+  align-items: center;
+}
+.table__row > span { padding: 1rem 1.15rem; }
+.table__row:not(.table__row--head):not(:last-child) { border-bottom: 1px solid var(--line-2); }
+.table__row--head {
+  background: var(--panel-2); border-bottom: 1px solid var(--line);
+}
+.table__row--head span {
+  font-size: .76rem; letter-spacing: .1em; text-transform: uppercase;
+  font-weight: 600; color: var(--ink-3);
+}
+.table__row--head .is-pzip { color: var(--cyan-deep); }
+.table__row b { display: block; font-weight: 600; letter-spacing: -0.01em; }
+.table__row em {
+  display: block; font-style: normal; color: var(--ink-3); font-size: .82rem; margin-top: .15rem;
+}
+.num {
+  font-family: var(--mono); font-size: .95rem; font-weight: 400;
+  font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2);
+}
+.num.is-pzip { color: var(--ink); font-weight: 500; }
+.num.is-best {
+  color: var(--accent); font-weight: 600;
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) no-repeat;
+  background-size: calc(100% - 1.3rem) 1.9em; background-position: center;
+  border-radius: 0;
+}
+.table__row--speed { background: var(--panel-2); }
+.table__row--speed b { color: var(--ink); }
+
+/* ============================================================
+   CLOSE
+   ============================================================ */
+.close {
+  max-width: 820px; margin: clamp(4rem,9vw,8rem) auto clamp(3rem,6vw,5rem);
+  padding: 0 var(--mx); text-align: center;
+}
+.close__title {
+  margin: 0 0 1rem; font-family: var(--display);
+  font-weight: 800; letter-spacing: -0.03em; line-height: 1.03;
+  font-size: clamp(2rem, 1.3rem + 2.9vw, 3.3rem);
+}
+.close__body { margin: 0 auto 2rem; max-width: 52ch; color: var(--ink-2); font-size: 1.0625rem; }
+/* code / data panel — the lab keeps these light (surface-sunken), with a hairline
+   and a 4px accent bar, not a dark block. */
+.close__code {
+  text-align: left; background: var(--surface-sunken); color: var(--ink);
+  border: 1px solid var(--line); border-top: 3px solid var(--accent);
+  border-radius: 0; padding: 1.15rem 1.3rem; margin: 0 auto 2.2rem;
+  max-width: 640px; overflow-x: auto;
+}
+.close__code code {
+  font-family: var(--mono); font-size: .86rem; line-height: 1.8; white-space: pre;
+  background: none; padding: 0; color: var(--ink);
+}
+.tok-c { color: var(--ink-2); }   /* comments */
+.tok-s { color: var(--accent); }  /* string values, Delft blue */
+
+/* ---------------- footer ---------------- */
+.foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 1.2rem;
+  flex-wrap: wrap;
+  max-width: var(--maxw); margin: 0 auto; padding: 2.2rem var(--mx) 3rem;
+  border-top: 1px solid var(--line);
+}
+.foot__meta { color: var(--ink-2); font-size: .875rem; max-width: 46ch; line-height: 1.5; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 880px) {
+  .instrument { height: 480vh; }
+  .instrument__sticky { padding-top: calc(var(--header-h) + 0.8rem); }
+  .instrument__inner {
+    grid-template-columns: 1fr; gap: clamp(.9rem, 3vw, 1.5rem);
+    align-content: center;
+  }
+  .narrative { min-height: 18.5rem; order: 1; }
+  .scope { order: 2; }
+  .beat { gap: .7rem; }
+  .beat__title--hero { font-size: clamp(1.7rem, 6.6vw, 2.6rem); }
+  .beat__body { font-size: .9875rem; max-width: none; }
+  .beat__cta { gap: .5rem .9rem; }
+  #scope-canvas { height: 36vh; max-height: 340px; }
+  .instrument__rail { bottom: 1rem; }
+
+  .table { border: none; box-shadow: none; background: none; }
+  .table__row--head { display: none; }
+  .table__row {
+    grid-template-columns: 1fr 1fr; gap: 0 .5rem;
+    border: 1px solid var(--line); border-radius: 0; margin-bottom: .9rem;
+    padding: .4rem .2rem; background: var(--surface-raised); box-shadow: none;
+  }
+  .table__row:not(.table__row--head):not(:last-child){ border-bottom: 1px solid var(--line); }
+  .table__row > span { padding: .55rem .9rem; }
+  .table__row > span:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--line-2); }
+  .num { text-align: left; }
+  .num::before {
+    content: attr(data-k); display: block;
+    font-family: var(--font); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: .1rem;
+  }
+  .num.is-best { background-position: left center; background-size: 3.4rem 1.7em; }
+}
+
+@media (max-width: 440px) {
+  .topnav a:not(.btn) { display: none; }
+}
+
+/* ---------------- static capture only ---------------- */
+.is-frozen .beat { transition: none; }
+.is-review .instrument { height: auto; }
+.is-review .instrument__sticky { position: static; height: auto; min-height: 0; padding-top: 4.5rem; }
+.is-review .instrument__rail { display: none; }
+
+/* ---------------- reduced motion ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  /* Kill ambient / entrance motion, keep useful state feedback (hover colour, focus). */
+  .beat { transition: opacity .12s linear; transform: none; }
+  .btn { transition: background .2s, border-color .2s, color .2s; }
+  .btn:hover { transform: none; }
+  /* canvas drift and smoothing are disabled in scope.js under reduced-motion */
+}
